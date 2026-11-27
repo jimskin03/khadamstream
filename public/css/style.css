@@ -171,6 +171,18 @@ input[type="password"]::placeholder {
   padding-bottom: var(--xxs);
   margin-top: var(--md);
 }
+.configure-group {
+  margin-top: var(--md);
+  margin-left: var(--xs);
+  padding-left: var(--sm);
+  border-left: 2px solid var(--secondary-foreground);
+}
+.configure-group h4 {
+  text-align: left;
+  font-size: var(--font-md);
+  font-weight: 600;
+  padding-top: var(--xs);
+}
 .config-item {
   display: flex;
   text-align: left;
