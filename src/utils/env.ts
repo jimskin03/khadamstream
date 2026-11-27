@@ -30,7 +30,7 @@ const envSchema = z.object({
   TMDB_API_KEY: z.string().min(1, "TMDB_API_KEY is required"),
 
   // OPTIONAL with Defaults
-  DISPLAY_NAME: z.string().default("yastream"),
+  DISPLAY_NAME: z.string().default("cryptgregstream"),
   // Mediaflow (Optional - can be empty strings)
   MEDIAFLOW_PROXY_URL: z.url().or(z.literal("")).optional(),
   MEDIAFLOW_PROXY_PASSWORD: z.string().optional().default(""),

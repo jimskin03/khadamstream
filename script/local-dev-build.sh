@@ -1,1 +1,1 @@
-sudo docker build -t tamthai/yastream:dev .
+sudo docker build -t cryptgregstream:dev .

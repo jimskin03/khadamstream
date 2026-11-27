@@ -1,1 +1,1 @@
-sudo docker build -t tamthai/yastream:latest .
+sudo docker build -t cryptgregstream:latest .

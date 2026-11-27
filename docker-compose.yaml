@@ -1,7 +1,8 @@
 services:
-  yastream:
-    image: tamthai/yastream:latest # change tag to dev for nightly build
-    container_name: yastream
+  cryptgregstream:
+    build: .
+    image: cryptgregstream:latest
+    container_name: cryptgregstream
     # Host networking so the accepted socket is the client, not the Docker proxy.
     network_mode: host
     env_file: .env

@@ -1,106 +1,83 @@
 <p align="center">
-  <img alt="yastream logo" width=256 height=256 src="https://raw.githubusercontent.com/hoangtamthai/yastream/refs/heads/main/public/img/yas.png"></img>
+  <img alt="cryptgregstream logo" width="256" height="256" src="https://raw.githubusercontent.com/jimskin03/cryptgregstream/refs/heads/main/public/img/yas.png"></img>
 </p>
 
-# yastream
+# cryptgregstream
 
-Yet Another Stream.
+A Stremio addon to stream Asian dramas, series, and movies from multiple providers.
+Powered by [TMDB](https://www.themoviedb.org) and [TVDB](https://www.thetvdb.com) for metadata.
 
-A stremio addon to stream asian dramas, series and movies from multiple providers.
-Powered by [TMDB](https://themoviedb.org), [TVDB](https://www.thetvdb.com) for metadata.
+This project is based on [yastream](https://github.com/hoangtamthai/yastream).
 
 # How to use
 
-There are multiple way to start using this addon.
-The default config is catalog and stream from one provider.
+Open a running cryptgregstream server, choose catalog and stream providers, then install the manifest in Stremio.
 
-## Directly from the website
+The default config catalogs and streams from the built-in providers.
 
-1. Visit [https://yastream.tamthai.de](https://yastream.tamthai.de)
-   (or [https://yastream-dev.tamthai.de](https://yastream-dev.tamthai.de) for the nightly version).
-2. Configure catalog and stream providers.
-3. Install with your preferred method.
+# Self-host
 
-## Search from stremio addon
-
-1. In stremio -> addon.
-2. Select Community Addons and search for 'yastream' or 'asian'.
-3. Install with default config or configure to add or remove providers.
-
-# Self-host / Development
-
-## Self-host
-
-To run this addon you can run the stable version (latest) with the docker-compose.yaml file provided:
+Build and run this repository with Docker Compose:
 
 ```yaml
 services:
-  yastream:
-    image: tamthai/yastream:latest # "dev" for nightly build
-    container_name: yastream
-    ports:
-      - 55913:55913
-    environment: # more info in .env.example
-      - TMDB_API_KEY=your-tmdb-api-key
+  cryptgregstream:
+    build: .
+    image: cryptgregstream:latest
+    container_name: cryptgregstream
+    network_mode: host
+    env_file: .env
     restart: unless-stopped
 ```
 
-Or with docker run:
-
 ```sh
-docker run -d \
-  --name yastream \
-  -p 55913:55913 \
-  --env-file .env \
-  --volume ./data:/app/data \
-  --restart unless-stopped \
-  tamthai/yastream:latest
+cp .env.example .env
+docker compose up -d --build
 ```
 
-The .env file require only two key TMDB and TVDB.
-The other value are optional with the default value written after | e.g. default PORT is 55913.
-Example [env file](.env.example)
+Or build and run the image directly:
 
-## Development
+```sh
+docker build -t cryptgregstream:latest .
+docker run -d \
+  --name cryptgregstream \
+  --network host \
+  --env-file .env \
+  --restart unless-stopped \
+  cryptgregstream:latest
+```
 
-To help with adding more providers, you can directly contact me.
+`TMDB_API_KEY` is required. Other values are optional. Defaults are documented in [.env.example](.env.example). The server listens on port 55913.
 
-### Start the source
+# Development
 
-Install the dependencies
+Install the dependencies:
 
 ```sh
 pnpm i
 ```
 
-Start the development server (no hot reload)
+Start the development server (no hot reload):
 
 ```sh
 pnpm dev
 ```
 
-Build to deploy as a standalone server
+Build and run a standalone server:
 
 ```sh
 pnpm build
-```
-
-Run the standalone server
-
-```sh
 pnpm start
 ```
 
 # Support
 
-If you find this addon useful, you can help by:
-
-- Star the project or [star the addon](https://stremio-addons.net/addons/yastream)
-- Submitting useful feedback, bugs or feature suggestions
-- Supporting through Ko-fi
+- Star [cryptgregstream](https://github.com/jimskin03/cryptgregstream)
+- Send bugs, feedback, or feature suggestions
 
 # Inspiration
 
+- [yastream](https://github.com/hoangtamthai/yastream)
 - [udb](https://github.com/Prudhvi-pln/udb)
 - [kiss-dl](https://github.com/debakarr/kisskh-dl)
 - [webstremr](https://github.com/webstreamr/webstreamr)

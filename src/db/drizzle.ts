@@ -32,7 +32,7 @@ export async function initMigrations() {
   try {
     if (db) {
       await migrate(db, { migrationsFolder: "drizzle/yastream" });
-      logger.log("Migration yastream completed");
+      logger.log("Migration cryptgregstream completed");
     } else {
       logger.log("Migration skipped: Database not initialized");
     }

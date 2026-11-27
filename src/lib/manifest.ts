@@ -100,7 +100,7 @@ function buildCatalogMap(catalogs: string[] = defaultCatalogs) {
 }
 
 const baseManifest: Manifest = {
-  id: "community.yastream",
+  id: "community.cryptgregstream",
   contactEmail: "tamthai.de@gmail.com",
   version: pkg.version,
   catalogs: [],

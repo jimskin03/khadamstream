@@ -79,7 +79,7 @@ async function runCronJob() {
         data.error = error.message;
         job.data = JSON.stringify(data);
         upsertJob({ ...job, status: JOB_STATUS.FAILED });
-        ntfy("yastream job failed", `${job.id}`, "low");
+        ntfy("cryptgregstream job failed", `${job.id}`, "low");
         jobMap.delete(job.id);
         break;
       }
@@ -99,7 +99,7 @@ async function runCronJob() {
         data.error = error.message;
         job.data = JSON.stringify(data);
         upsertJob({ ...job, status: JOB_STATUS.FAILED });
-        ntfy("yastream job failed", `${job.id}`, "low");
+        ntfy("cryptgregstream job failed", `${job.id}`, "low");
         jobMap.delete(job.id);
         break;
       }
