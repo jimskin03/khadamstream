@@ -1,6 +1,6 @@
 # Unreleased
 
-- Add: moviesjoy, m4uhd, and pencuri stream sources
+- Add: moviesjoy, m4uhd, and pencuri stream sources under Malay movie and siri
 
 # v0.11.5 2026-10-21
 
