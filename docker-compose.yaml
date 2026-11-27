@@ -2,7 +2,7 @@ services:
   yastream:
     image: tamthai/yastream:latest # change tag to dev for nightly build
     container_name: yastream
-    ports:
-      - 55913:55913
+    # Host networking so the accepted socket is the client, not the Docker proxy.
+    network_mode: host
     env_file: .env
     restart: unless-stopped

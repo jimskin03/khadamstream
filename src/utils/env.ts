@@ -1,4 +1,30 @@
 import { z } from "zod";
+
+// Docker Compose env_file and node --env-file set unused optional keys to "".
+// Schema defaults apply only when a key is missing, so drop blank values first.
+export function omitBlank(env: NodeJS.ProcessEnv): Record<string, string> {
+  const normalized: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value !== "string" || value.trim() === "") continue;
+    normalized[key] = value;
+  }
+  return normalized;
+}
+
+function jsonArray<T extends z.ZodType>(item: T) {
+  return z
+    .string()
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value);
+      } catch (error) {
+        ctx.addIssue(error instanceof Error ? error.message : "Invalid JSON");
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(item));
+}
+
 const envSchema = z.object({
   // REQUIRED
   TMDB_API_KEY: z.string().min(1, "TMDB_API_KEY is required"),
@@ -10,11 +36,11 @@ const envSchema = z.object({
   MEDIAFLOW_PROXY_PASSWORD: z.string().optional().default(""),
   // Min title matching score (higher mean only very similar title matches)
   MIN_MATCHING_SCORE: z.coerce.number().min(0).max(100).default(75),
-  MATCH_IGNORES: z
-    .string()
-    .transform((str) => JSON.parse(str))
-    .pipe(z.array(z.url()))
-    .default(["uncut", "uncut version", "uncut ver."]),
+  MATCH_IGNORES: jsonArray(z.string()).default([
+    "uncut",
+    "uncut version",
+    "uncut ver.",
+  ]),
 
   // Optional key
   TVDB_API_KEY: z.string().default(""),
@@ -53,11 +79,11 @@ const envSchema = z.object({
   UMAMI_ENABLED: z.coerce.boolean().default(false),
   UMAMI_WEBSITE_ID: z.string().default(""),
   UMAMI_SHARE_ID: z.string().default(""),
-  UMAMI_URL: z.url().default(""),
+  UMAMI_URL: z.url().or(z.literal("")).default(""),
   PROMETHEUS_ENABLED: z.coerce.boolean().default(false),
 
   // Notification
-  NTFY_URL: z.url().default(""),
+  NTFY_URL: z.url().or(z.literal("")).default(""),
 
   // Database (optional - only used when DATABASE_ENABLED is true)
   DATABASE_ENABLED: z.coerce.boolean().default(false),
@@ -99,18 +125,21 @@ const envSchema = z.object({
   // Hoster
   GOFILE_TOKEN: z.string().default(""),
   // Kisskh domains
-  KISSKH_URLS: z
-    .string()
-    .transform((str) => JSON.parse(str))
-    .pipe(z.array(z.url()))
-    .default(["https://kisskh.co", "https://kisskh.do"]),
+  KISSKH_URLS: jsonArray(z.url()).default([
+    "https://kisskh.co",
+    "https://kisskh.do",
+  ]),
   KISSKH_USE_FLARESOLVERR: z.coerce.boolean().default(false),
   // Mkvdrama
   MKVDRAMA_URL: z.string().default("https://mkvdrama.net"),
 });
 
+export function parseEnv(env: NodeJS.ProcessEnv) {
+  return envSchema.safeParse(omitBlank(env));
+}
+
 // Validate process.env
-const parsed = envSchema.safeParse(process.env);
+const parsed = parseEnv(process.env);
 
 if (!parsed.success) {
   console.error(`Invalid .env`, z.treeifyError(parsed.error).properties);

@@ -1,3 +1,4 @@
+import { getConnInfo } from "@hono/node-server/conninfo";
 import { ShortManifestResource } from "@stremio-addon/sdk";
 import { Context, Hono } from "hono";
 import prometheusClient, {
@@ -6,6 +7,7 @@ import prometheusClient, {
   resourceViews,
 } from "../../utils/analytic/prometheus.js";
 import { umami } from "../../utils/analytic/umami.js";
+import { resolveClientAddress } from "../../utils/client-address.js";
 import { API, STREAMS, SUBTITLES } from "../../utils/constant.js";
 import { ENV } from "../../utils/env.js";
 import { hashMD5 } from "../../utils/crypto.js";
@@ -13,11 +15,20 @@ import { hashMD5 } from "../../utils/crypto.js";
 const analytics = new Hono();
 const visitors = new Set<string>();
 
+function socketAddress(c: Context): string | undefined {
+  try {
+    return getConnInfo(c).remote.address;
+  } catch {
+    return undefined;
+  }
+}
+
 export function extractHeaderInfo(c: Context) {
-  const ip =
-    c.req.header("x-forwarded-for") ||
-    c.req.header("cf-connecting-ip") ||
-    "unknown";
+  const ip = resolveClientAddress({
+    cfConnectingIp: c.req.header("cf-connecting-ip"),
+    forwardedFor: c.req.header("x-forwarded-for"),
+    remoteAddress: socketAddress(c),
+  });
   const country = c.req.header("cf-ipcountry") || "";
   const url = c.req.url;
   const origin = c.req.header("origin") || c.req.header("referer") || "";
