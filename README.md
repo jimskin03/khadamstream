@@ -1,8 +1,8 @@
 <p align="center">
-  <img alt="cryptgregstream logo" width="256" height="256" src="https://raw.githubusercontent.com/jimskin03/cryptgregstream/refs/heads/main/public/img/yas.png"></img>
+  <img alt="khadamstream logo" width="256" height="256" src="https://raw.githubusercontent.com/jimskin03/khadamstream/refs/heads/main/public/img/yas.png"></img>
 </p>
 
-# cryptgregstream
+# khadamstream
 
 A Stremio addon to stream Asian dramas, series, and movies from multiple providers.
 Powered by [TMDB](https://www.themoviedb.org) and [TVDB](https://www.thetvdb.com) for metadata.
@@ -11,7 +11,7 @@ This project is based on [yastream](https://github.com/hoangtamthai/yastream).
 
 # How to use
 
-Open a running cryptgregstream server, choose catalog and stream providers, then install the manifest in Stremio.
+Open a running khadamstream server, choose catalog and stream providers, then install the manifest in Stremio.
 
 The default config catalogs and streams from the built-in providers.
 
@@ -21,10 +21,10 @@ Build and run this repository with Docker Compose:
 
 ```yaml
 services:
-  cryptgregstream:
+  khadamstream:
     build: .
-    image: cryptgregstream:latest
-    container_name: cryptgregstream
+    image: khadamstream:latest
+    container_name: khadamstream
     network_mode: host
     env_file: .env
     restart: unless-stopped
@@ -38,13 +38,13 @@ docker compose up -d --build
 Or build and run the image directly:
 
 ```sh
-docker build -t cryptgregstream:latest .
+docker build -t khadamstream:latest .
 docker run -d \
-  --name cryptgregstream \
+  --name khadamstream \
   --network host \
   --env-file .env \
   --restart unless-stopped \
-  cryptgregstream:latest
+  khadamstream:latest
 ```
 
 `TMDB_API_KEY` is required. Other values are optional. Defaults are documented in [.env.example](.env.example). The server listens on port 55913.
@@ -72,7 +72,7 @@ pnpm start
 
 # Support
 
-- Star [cryptgregstream](https://github.com/jimskin03/cryptgregstream)
+- Star [khadamstream](https://github.com/jimskin03/khadamstream)
 - Send bugs, feedback, or feature suggestions
 
 # Inspiration

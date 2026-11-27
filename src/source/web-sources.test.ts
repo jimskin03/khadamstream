@@ -20,7 +20,9 @@ import {
   parseM4uhdServers,
 } from "./m4uhd.js";
 import {
+  parsePencuriDownloadEpisodes,
   parsePencuriEmbed,
+  parsePencuriEpisodeUrl,
   parsePencuriEpisodes,
   parsePencuriPlayers,
   parsePencuriSearch,
@@ -174,6 +176,43 @@ describe("pencuri parser", () => {
       ),
     ).toBe("https://netu.example/f/abc");
   });
+
+  it("reads series episodes from the show download table", () => {
+    const episodes = parsePencuriDownloadEpisodes(
+      `
+        <div class="season-links-wrapper" data-season="1">
+          <table>
+            <tbody>
+              <tr class="episode-title-row"><td><strong>EP1 - Squid Game S1 E1</strong></td></tr>
+              <tr><td><a href="https://pencurimoviesubmalay26.site/links/dc-1/">Download</a></td></tr>
+              <tr><td><a href="https://pencurimoviesubmalay26.site/links/dc-1-720/">Download</a></td></tr>
+              <tr class="episode-title-row"><td><strong>EP2 - Squid Game S1 E2</strong></td></tr>
+              <tr><td><a href="/links/dc-2/">Download</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      `,
+      "https://pencurimoviesubmalay26.site",
+    );
+    expect(episodes).toEqual([
+      {
+        season: 1,
+        episode: 1,
+        linkUrl: "https://pencurimoviesubmalay26.site/links/dc-1/",
+      },
+      {
+        season: 1,
+        episode: 2,
+        linkUrl: "https://pencurimoviesubmalay26.site/links/dc-2/",
+      },
+    ]);
+    expect(
+      parsePencuriEpisodeUrl(
+        `<a class="prev-lnk" href="https://pencurimoviesubmalay26.site/episodes/squid-game-s01e01/">Squid Game</a>`,
+        "https://pencurimoviesubmalay26.site",
+      ),
+    ).toBe("https://pencurimoviesubmalay26.site/episodes/squid-game-s01e01/");
+  });
 });
 
 describe("site matching", () => {
@@ -200,7 +239,7 @@ describe("site matching", () => {
 
   it("marks embed pages as external streams", () => {
     const stream = embedStream({
-      displayName: "cryptgregstream\nmoviesjoy",
+      displayName: "khadamstream\nmoviesjoy",
       providerName: "moviesjoy",
       formatTitle: "Inception 2010",
       label: "UpCloud",
@@ -209,7 +248,7 @@ describe("site matching", () => {
     expect(stream.externalUrl).toBe("https://player.example/movie/1");
     expect(stream.url).toBeUndefined();
     const direct = embedStream({
-      displayName: "cryptgregstream\nmoviesjoy",
+      displayName: "khadamstream\nmoviesjoy",
       providerName: "moviesjoy",
       formatTitle: "Inception 2010",
       label: "File",

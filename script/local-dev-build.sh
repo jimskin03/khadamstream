@@ -1,1 +1,1 @@
-sudo docker build -t cryptgregstream:dev .
+sudo docker build -t khadamstream:dev .

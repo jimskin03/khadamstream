@@ -61,6 +61,9 @@ export const defaultConfig: UserConfig = {
   stream: [
     Provider.KISSKH,
     Provider.ONETOUCHTV,
+    Provider.MOVIESJOY,
+    Provider.M4UHD,
+    Provider.PENCURI,
     // Provider.MKVDRAMA
   ],
   catalogs: defaultCatalogs,
@@ -100,7 +103,7 @@ function buildCatalogMap(catalogs: string[] = defaultCatalogs) {
 }
 
 const baseManifest: Manifest = {
-  id: "community.cryptgregstream",
+  id: "community.khadamstream",
   contactEmail: "tamthai.de@gmail.com",
   version: pkg.version,
   catalogs: [],

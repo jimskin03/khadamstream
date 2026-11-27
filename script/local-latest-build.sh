@@ -1,1 +1,1 @@
-sudo docker build -t cryptgregstream:latest .
+sudo docker build -t khadamstream:latest .

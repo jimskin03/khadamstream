@@ -47,7 +47,7 @@ app.onError((err, c) => {
 await initMigrations();
 try {
   serve({ fetch: app.fetch, port: PORT, hostname: HOST }, () => {
-    logger.log(`cryptgregstream running on http://${HOST}:${PORT}`);
+    logger.log(`khadamstream running on http://${HOST}:${PORT}`);
   });
   if (ENV.WARM_CACHE) {
     await warmCache();

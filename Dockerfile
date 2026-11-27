@@ -31,7 +31,7 @@ ENV NODE_ENV=production
 ENV PORT=55913
 
 LABEL maintainer="Tam Thai"
-LABEL description="cryptgregstream Stremio addon for asian dramas, series and movies"
-LABEL org.opencontainers.image.source="https://github.com/jimskin03/cryptgregstream"
+LABEL description="khadamstream Stremio addon for asian dramas, series and movies"
+LABEL org.opencontainers.image.source="https://github.com/jimskin03/khadamstream"
 
 CMD ["node", "dist/server.js"]

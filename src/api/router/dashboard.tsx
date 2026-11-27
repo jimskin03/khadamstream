@@ -132,7 +132,7 @@ dashboard.get("/", async (c) => {
         <link rel="icon" href="/img/yas.png"></link>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>cryptgregstream dashboard</title>
+        <title>khadamstream dashboard</title>
         <style>{`
           :root {
             --rounded-[10px]: 10px;
@@ -155,7 +155,7 @@ dashboard.get("/", async (c) => {
             <div class="relative">
               <div class="absolute w-10 h-10 bg-foreground -top-3 -left-3"></div>
               <h1 class="relative z-10 bg-background px-6 py-2 text-5xl font-bold">
-                cryptgregstream dashboard
+                khadamstream dashboard
               </h1>
               <div class="absolute w-10 h-10 bg-foreground -bottom-3 -right-3"></div>
             </div>

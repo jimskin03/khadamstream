@@ -1,8 +1,8 @@
 services:
-  cryptgregstream:
+  khadamstream:
     build: .
-    image: cryptgregstream:latest
-    container_name: cryptgregstream
+    image: khadamstream:latest
+    container_name: khadamstream
     # Host networking so the accepted socket is the client, not the Docker proxy.
     network_mode: host
     env_file: .env

@@ -619,7 +619,7 @@ export class MkvdramaScraper extends BaseProvider implements MkvdramaJobRunner {
         } catch (error) {
           handleError(error, this.logger, `Fail getUrlsFromViewcrateDlc`);
           ntfy(
-            "cryptgregstream viewcrate/filecrypt failed",
+            "khadamstream viewcrate/filecrypt failed",
             `${redirectedUrl}`,
             "min",
           );

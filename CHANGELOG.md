@@ -1,5 +1,8 @@
 # Unreleased
 
+- Change: rename the app to khadamstream
+- Fix: include moviesjoy, m4uhd, and pencuri in the default stream list so Malay movie & siri show up after install
+- Fix: pencuri series episodes now resolve from the show download table
 - Add: moviesjoy, m4uhd, and pencuri stream sources, grouped as Malay movie & siri in Catalog & Metadata
 
 # v0.11.5 2026-10-21

@@ -37,7 +37,7 @@ jobs:
         id: meta-main
         uses: docker/metadata-action@v6.2.0
         with:
-          images: jimskin03/cryptgregstream
+          images: jimskin03/khadamstream
           tags: |
             type=raw,value=latest
             type=raw,value=${{ env.VERSION }}
@@ -47,7 +47,7 @@ jobs:
         id: meta-dev
         uses: docker/metadata-action@v6.2.0
         with:
-          images: jimskin03/cryptgregstream
+          images: jimskin03/khadamstream
           tags: |
             type=raw,value=dev
             type=raw,value=${{ env.VERSION }}

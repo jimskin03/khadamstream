@@ -24,7 +24,7 @@ describe("parseEnv", () => {
 
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
-    expect(parsed.data.DISPLAY_NAME).toBe("cryptgregstream");
+    expect(parsed.data.DISPLAY_NAME).toBe("khadamstream");
     expect(parsed.data.PORT).toBe(55913);
     expect(parsed.data.LOG_LEVEL).toBe("INFO");
     expect(parsed.data.WARM_CACHE).toBe(true);

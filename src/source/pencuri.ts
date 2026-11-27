@@ -36,6 +36,12 @@ export interface PencuriEpisode {
   episode: number;
 }
 
+export interface PencuriDownloadEpisode {
+  season: number;
+  episode: number;
+  linkUrl: string;
+}
+
 const EPISODE_PATTERNS = [
   /s0*(\d+)e0*(\d+)/i,
   /s0*(\d+)[-_]?ep0*(\d+)/i,
@@ -96,6 +102,67 @@ export function parsePencuriEpisodes(
     }
   });
   return episodes;
+}
+
+export function parsePencuriDownloadEpisodes(
+  html: string,
+  baseUrl: string,
+): PencuriDownloadEpisode[] {
+  const $ = cheerio.load(html);
+  const episodes: PencuriDownloadEpisode[] = [];
+  const seen = new Set<string>();
+  $(".season-links-wrapper").each((_, seasonEl) => {
+    const seasonAttr = Number($(seasonEl).attr("data-season"));
+    let season = Number.isFinite(seasonAttr) && seasonAttr > 0 ? seasonAttr : 0;
+    let episode = 0;
+    $(seasonEl)
+      .find("tr")
+      .each((_, row) => {
+        const rowEl = $(row);
+        if (rowEl.hasClass("episode-title-row")) {
+          const text = rowEl.text().replace(/\s+/g, " ");
+          const coded = text.match(/S\s*0*(\d+)\s*E\s*0*(\d+)/i);
+          const numbered = text.match(/\bEP\s*0*(\d+)/i);
+          if (coded?.[1] && coded[2]) {
+            season = Number(coded[1]);
+            episode = Number(coded[2]);
+          } else if (numbered?.[1]) {
+            episode = Number(numbered[1]);
+          } else {
+            episode = 0;
+          }
+          return;
+        }
+        if (!season || !episode) return;
+        const href = rowEl.find("a[href*='/links/']").attr("href");
+        if (!href) return;
+        const key = `${season}:${episode}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        episodes.push({
+          season,
+          episode,
+          linkUrl: resolveUrl(baseUrl, href),
+        });
+      });
+  });
+  return episodes;
+}
+
+export function parsePencuriEpisodeUrl(
+  html: string,
+  baseUrl: string,
+): string | null {
+  const $ = cheerio.load(html);
+  const preferred = $("a.prev-lnk[href*='/episodes/']").attr("href");
+  const href =
+    preferred ||
+    $("a[href*='/episodes/']")
+      .toArray()
+      .map((el) => $(el).attr("href") || "")
+      .find((value) => /\/episodes\/[^/]+\/?$/.test(value));
+  if (!href) return null;
+  return resolveUrl(baseUrl, href);
 }
 
 export function parsePencuriPlayers(html: string): PencuriPlayer[] {
@@ -176,13 +243,14 @@ export class PencuriScraper extends BaseProvider {
       if (type === "series") {
         const show = await fetchText(hit.url, { referer: this.baseUrl });
         if (!show) return [];
-        const episodes = parsePencuriEpisodes(show.text, this.baseUrl);
-        const match = episodes.find(
-          (item) =>
-            item.season === (season || 1) && item.episode === (episode || 1),
+        const episodeUrl = await this.findEpisodeUrl(
+          show.text,
+          hit.url,
+          season || 1,
+          episode || 1,
         );
-        if (!match) return [];
-        pageUrl = match.url;
+        if (!episodeUrl) return [];
+        pageUrl = episodeUrl;
       }
       this.logger.log(`GET page | ${pageUrl}`);
       const page = await fetchText(pageUrl, { referer: hit.url });
@@ -232,6 +300,25 @@ export class PencuriScraper extends BaseProvider {
 
   getSubtitles(_content: ContentDetail): Promise<Subtitle[]> {
     return Promise.resolve([]);
+  }
+
+  private async findEpisodeUrl(
+    html: string,
+    showUrl: string,
+    season: number,
+    episode: number,
+  ): Promise<string | null> {
+    const direct = parsePencuriEpisodes(html, this.baseUrl).find(
+      (item) => item.season === season && item.episode === episode,
+    );
+    if (direct) return direct.url;
+    const download = parsePencuriDownloadEpisodes(html, this.baseUrl).find(
+      (item) => item.season === season && item.episode === episode,
+    );
+    if (!download) return null;
+    const linkPage = await fetchText(download.linkUrl, { referer: showUrl });
+    if (!linkPage) return null;
+    return parsePencuriEpisodeUrl(linkPage.text, this.baseUrl);
   }
 
   private async findHit(content: ContentDetail): Promise<SiteHit | null> {
