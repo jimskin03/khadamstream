@@ -22,9 +22,12 @@ import { IDramaScraper } from "../source/idrama.js";
 import { KissKHScraperr } from "../source/kisskh.js";
 import { KkphimScraper } from "../source/kkphim.js";
 import { ContentDetail } from "../source/meta.js";
+import { M4uhdScraper } from "../source/m4uhd.js";
 import { MkvdramaScraper } from "../source/mkvdrama.js";
+import { MoviesjoyScraper } from "../source/moviesjoy.js";
 import { OnetouchtvScrapper } from "../source/onetouchtv.js";
 import { OphimScraper } from "../source/ophim.js";
+import { PencuriScraper } from "../source/pencuri.js";
 import { BaseProvider, Provider } from "../source/provider.js";
 import { tmdb } from "../source/tmdb.js";
 import { tvdb } from "../source/tvdb.js";
@@ -39,6 +42,9 @@ const kkphim = new KkphimScraper(Provider.KKPHIM);
 const ophim = new OphimScraper(Provider.OPHIM);
 const onetouchtv = new OnetouchtvScrapper(Provider.ONETOUCHTV);
 const mkvdrama = new MkvdramaScraper(Provider.MKVDRAMA);
+const moviesjoy = new MoviesjoyScraper(Provider.MOVIESJOY);
+const m4uhd = new M4uhdScraper(Provider.M4UHD);
+const pencuri = new PencuriScraper(Provider.PENCURI);
 registerMkvdramaJobRunner(mkvdrama);
 startCronJob();
 const providers: BaseProvider[] = [
@@ -48,6 +54,9 @@ const providers: BaseProvider[] = [
   kkphim,
   ophim,
   mkvdrama,
+  moviesjoy,
+  m4uhd,
+  pencuri,
 ];
 const providersMap = new Map<Provider, BaseProvider>();
 providers.forEach((provider) => {

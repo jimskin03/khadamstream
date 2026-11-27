@@ -1,3 +1,7 @@
+# Unreleased
+
+- Add: moviesjoy, m4uhd, and pencuri stream sources
+
 # v0.11.5 2026-10-21
 
 - Add: host matching with URL parse to prevent wrong match
