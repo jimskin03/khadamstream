@@ -1,0 +1,25 @@
+{
+  "name": "debrify-pencuri",
+  "version": "0.1.0",
+  "description": "Debrify add-on that catalogs movies from Pencuri Movie Submalay and can play file-host links through TorBox.",
+  "type": "module",
+  "engines": {
+    "node": "^22.0.0 || ^24.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsc && node dist/server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.17",
+    "cheerio": "^1.2.0",
+    "hono": "^4.13.13"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.9",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.7"
+  }
+}

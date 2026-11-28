@@ -44,6 +44,7 @@ export async function fetchText(
     method?: "GET" | "POST";
     referer?: string;
     cookies?: string;
+    userAgent?: string;
     form?: Record<string, string>;
   } = {},
 ): Promise<FetchedPage | null> {
@@ -56,6 +57,7 @@ export async function fetchText(
       data: init.form ? new URLSearchParams(init.form).toString() : undefined,
       headers: {
         ...browserHeaders,
+        ...(init.userAgent ? { "User-Agent": init.userAgent } : {}),
         ...(init.referer ? { Referer: init.referer } : {}),
         ...(init.cookies ? { Cookie: init.cookies } : {}),
         ...(init.form

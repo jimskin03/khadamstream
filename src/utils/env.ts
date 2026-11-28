@@ -130,6 +130,10 @@ const envSchema = z.object({
     "https://kisskh.do",
   ]),
   KISSKH_USE_FLARESOLVERR: z.coerce.boolean().default(false),
+  // Pencuri movie pages are often an ad or challenge shell. Any value turns on
+  // the KissKH-style FlareSolverr cookie warmup, then a browser fetch when the
+  // plain response has no movie markup.
+  PENCURI_USE_FLARESOLVERR: z.coerce.boolean().default(false),
   // Mkvdrama
   MKVDRAMA_URL: z.string().default("https://mkvdrama.net"),
 });

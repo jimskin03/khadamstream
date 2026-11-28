@@ -1,5 +1,6 @@
 # Unreleased
 
+- Add: Pencuri uses FlareSolverr the same way KissKH does when `PENCURI_USE_FLARESOLVERR` is set, so ad and challenge pages do not replace the movie markup
 - Change: rename the app to khadamstream
 - Fix: include moviesjoy, m4uhd, and pencuri in the default stream list so Malay movie & siri show up after install
 - Fix: pencuri series episodes now resolve from the show download table

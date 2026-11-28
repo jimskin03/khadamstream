@@ -26,6 +26,8 @@ import {
   parsePencuriEpisodes,
   parsePencuriPlayers,
   parsePencuriSearch,
+  pencuriDocumentUsable,
+  textFromFlareSolverr,
 } from "./pencuri.js";
 
 const moviesjoySearch = `
@@ -212,6 +214,34 @@ describe("pencuri parser", () => {
         "https://pencurimoviesubmalay26.site",
       ),
     ).toBe("https://pencurimoviesubmalay26.site/episodes/squid-game-s01e01/");
+  });
+
+  it("treats ad and challenge shells as unusable", () => {
+    expect(
+      pencuriDocumentUsable(
+        "<html><body>Advertisement</body></html>",
+        "https://pencurimoviesubmalay26.site/movies/inception-2010/",
+      ),
+    ).toBe(false);
+    expect(
+      pencuriDocumentUsable(
+        `<li class="zetaflix_player_option" data-post="1" data-nume="1"></li>`,
+        "https://pencurimoviesubmalay26.site/movies/inception-2010/",
+      ),
+    ).toBe(true);
+    expect(
+      pencuriDocumentUsable(
+        JSON.stringify({ embed_url: "<iframe src=\"https://player.example/e/1\"></iframe>" }),
+        "https://pencurimoviesubmalay26.site/wp-admin/admin-ajax.php",
+      ),
+    ).toBe(true);
+    expect(
+      textFromFlareSolverr(
+        `<html><body><pre>${JSON.stringify({
+          embed_url: "<iframe src=\"https://player.example/e/1\"></iframe>",
+        })}</pre></body></html>`,
+      ),
+    ).toContain("embed_url");
   });
 });
 

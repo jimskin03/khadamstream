@@ -7,13 +7,23 @@ import {
   Subtitle,
 } from "@stremio-addon/sdk";
 import * as cheerio from "cheerio";
+import { randomUUID } from "node:crypto";
 import { Prefix, UserConfig } from "../lib/manifest.js";
+import {
+  destroySession,
+  FlareSolverrCookie,
+  getFlareSolverr,
+  parseDataFromFlaresolverr,
+  postFlareSolverr,
+} from "../utils/browser/flaresolverr.js";
 import { cache, TTL_MS } from "../utils/cache.js";
+import { ENV } from "../utils/env.js";
 import { handleError } from "../utils/error.js";
 import { formatStreamTitle } from "../utils/format.js";
 import {
   cleanSiteTitle,
   embedStream,
+  FetchedPage,
   fetchText,
   pickSiteHit,
   resolveUrl,
@@ -40,6 +50,38 @@ export interface PencuriDownloadEpisode {
   season: number;
   episode: number;
   linkUrl: string;
+}
+
+const FLARE_SESSION = "pencuri";
+const SITE_MARKERS = [
+  "data-ptype",
+  "zetaflix_player_option",
+  "season-links-wrapper",
+  "prev-lnk",
+  "display-page",
+  'id="main-content"',
+  "id='main-content'",
+];
+
+let warming: Promise<{ cookies: string; userAgent?: string } | null> | null =
+  null;
+
+export function pencuriDocumentUsable(html: string, url: string): boolean {
+  if (!html || html.trim().length < 40) return false;
+  if (url.includes("admin-ajax.php") || html.includes("embed_url")) {
+    return html.includes("embed_url") || /<iframe\b/i.test(html);
+  }
+  return SITE_MARKERS.some((marker) => html.includes(marker));
+}
+
+export function textFromFlareSolverr(html: string): string {
+  const parsed = parseDataFromFlaresolverr(html);
+  return typeof parsed === "string" ? parsed : JSON.stringify(parsed);
+}
+
+function cookieHeader(cookies: FlareSolverrCookie[] | undefined): string {
+  if (!cookies?.length) return "";
+  return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
 const EPISODE_PATTERNS = [
@@ -241,7 +283,7 @@ export class PencuriScraper extends BaseProvider {
       if (!hit) return [];
       let pageUrl = hit.url;
       if (type === "series") {
-        const show = await fetchText(hit.url, { referer: this.baseUrl });
+        const show = await this.fetchPage(hit.url, { referer: this.baseUrl });
         if (!show) return [];
         const episodeUrl = await this.findEpisodeUrl(
           show.text,
@@ -253,7 +295,7 @@ export class PencuriScraper extends BaseProvider {
         pageUrl = episodeUrl;
       }
       this.logger.log(`GET page | ${pageUrl}`);
-      const page = await fetchText(pageUrl, { referer: hit.url });
+      const page = await this.fetchPage(pageUrl, { referer: hit.url });
       if (!page) return [];
       const players = parsePencuriPlayers(page.text);
       const formatTitle = formatStreamTitle(
@@ -265,7 +307,7 @@ export class PencuriScraper extends BaseProvider {
       const streams = (
         await Promise.all(
           players.map(async (player) => {
-            const response = await fetchText(
+            const response = await this.fetchPage(
               `${this.baseUrl}/wp-admin/admin-ajax.php`,
               {
                 referer: pageUrl,
@@ -316,7 +358,9 @@ export class PencuriScraper extends BaseProvider {
       (item) => item.season === season && item.episode === episode,
     );
     if (!download) return null;
-    const linkPage = await fetchText(download.linkUrl, { referer: showUrl });
+    const linkPage = await this.fetchPage(download.linkUrl, {
+      referer: showUrl,
+    });
     if (!linkPage) return null;
     return parsePencuriEpisodeUrl(linkPage.text, this.baseUrl);
   }
@@ -341,9 +385,98 @@ export class PencuriScraper extends BaseProvider {
     if (cached) return cached;
     const url = `${this.baseUrl}/?s=${encodeURIComponent(title)}`;
     this.logger.log(`GET search | ${url}`);
-    const page = await fetchText(url, { referer: this.baseUrl });
+    const page = await this.fetchPage(url, { referer: this.baseUrl });
     const hits = page ? parsePencuriSearch(page.text, this.baseUrl) : [];
     cache.set(cacheKey, hits, 2 * 60 * 60 * 1000);
     return hits;
   }
+
+  private async fetchPage(
+    url: string,
+    init: { referer?: string; form?: Record<string, string> } = {},
+  ): Promise<FetchedPage | null> {
+    const identity = await this.browserIdentity();
+    const page = await fetchText(url, {
+      ...(init.referer ? { referer: init.referer } : {}),
+      ...(init.form ? { form: init.form } : {}),
+      ...(identity?.cookies ? { cookies: identity.cookies } : {}),
+      ...(identity?.userAgent ? { userAgent: identity.userAgent } : {}),
+    });
+    if (!ENV.PENCURI_USE_FLARESOLVERR || !ENV.FLARESOLVERR_URL) return page;
+    if (page && pencuriDocumentUsable(page.text, url)) return page;
+    const solved = await this.fetchSolved(url, init.form);
+    if (solved && (!page || pencuriDocumentUsable(solved.text, url))) {
+      return solved;
+    }
+    return page ?? solved;
+  }
+
+  private async browserIdentity(): Promise<{
+    cookies: string;
+    userAgent?: string;
+  } | null> {
+    if (!ENV.PENCURI_USE_FLARESOLVERR || !ENV.FLARESOLVERR_URL) return null;
+    const cached = readBrowserIdentity();
+    if (cached) return cached;
+    if (!warming) {
+      warming = warmBrowser(this.baseUrl).finally(() => {
+        warming = null;
+      });
+    }
+    return warming;
+  }
+
+  private async fetchSolved(
+    url: string,
+    form?: Record<string, string>,
+  ): Promise<FetchedPage | null> {
+    const session = `${FLARE_SESSION}-${randomUUID()}`;
+    this.logger.log(`FlareSolverr | ${url}`);
+    try {
+      const postData = form ? new URLSearchParams(form).toString() : undefined;
+      const response = postData
+        ? await postFlareSolverr(url, session, undefined, postData)
+        : await getFlareSolverr(url, session);
+      const html = response?.solution?.response;
+      if (!html) return null;
+      const cookies = response.solution?.cookies;
+      const userAgent = response.solution?.userAgent;
+      if (cookies?.length) cache.set("pencuri:cookies", cookies, TTL_MS.stream);
+      if (userAgent) cache.set("pencuri:userAgent", userAgent, TTL_MS.stream);
+      return {
+        status: response.solution?.status || 200,
+        text: textFromFlareSolverr(html),
+        cookies: cookieHeader(cookies),
+      };
+    } finally {
+      await destroySession(session).catch(() => undefined);
+    }
+  }
+}
+
+function readBrowserIdentity(): {
+  cookies: string;
+  userAgent?: string;
+} | null {
+  const cookies = cache.get("pencuri:cookies") as FlareSolverrCookie[] | null;
+  const header = cookieHeader(cookies ?? undefined);
+  if (!header) return null;
+  const userAgent = cache.get("pencuri:userAgent") as string | null;
+  if (!userAgent) return { cookies: header };
+  return { cookies: header, userAgent };
+}
+
+async function warmBrowser(baseUrl: string): Promise<{
+  cookies: string;
+  userAgent?: string;
+} | null> {
+  const response = await getFlareSolverr(`${baseUrl}/`, FLARE_SESSION, 3);
+  const cookies = response?.solution?.cookies;
+  const header = cookieHeader(cookies);
+  if (!header) return null;
+  cache.set("pencuri:cookies", cookies, TTL_MS.stream);
+  const userAgent = response?.solution?.userAgent;
+  if (!userAgent) return { cookies: header };
+  cache.set("pencuri:userAgent", userAgent, TTL_MS.stream);
+  return { cookies: header, userAgent };
 }
