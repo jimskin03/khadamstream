@@ -7,6 +7,8 @@
 A Stremio addon to stream Asian dramas, series, and movies from multiple providers.
 Powered by [TMDB](https://www.themoviedb.org) and [TVDB](https://www.thetvdb.com) for metadata.
 
+WARNING: There is no hosted video content on this repo!!
+
 This project is based on [yastream](https://github.com/hoangtamthai/yastream).
 
 # How to use
