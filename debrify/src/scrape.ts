@@ -5,13 +5,13 @@ export const CATALOG_PAGE_SIZE = 35;
 export const ID_PREFIX = "pencuri";
 
 const FILE_HOSTS = [
-  "filekeeper.net",
   "1fichier.com",
   "buzzheavier.com",
-  "1cloudfile.com",
-  "fast-down.com",
-  "dsvplay.com",
-  "bysesukior.com",
+  "gofile.io",
+  "pixeldrain.com",
+  "mediafire.com",
+  "mega.nz",
+  "vikingfile.com",
 ];
 
 const SKIP_HOSTS = [

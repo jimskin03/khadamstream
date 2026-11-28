@@ -24,8 +24,10 @@ import {
   parsePencuriEmbed,
   parsePencuriEpisodeUrl,
   parsePencuriEpisodes,
+  parsePencuriMovieDownloads,
   parsePencuriPlayers,
   parsePencuriSearch,
+  parseTorboxFileUrls,
   pencuriDocumentUsable,
   textFromFlareSolverr,
 } from "./pencuri.js";
@@ -214,6 +216,38 @@ describe("pencuri parser", () => {
         "https://pencurimoviesubmalay26.site",
       ),
     ).toBe("https://pencurimoviesubmalay26.site/episodes/squid-game-s01e01/");
+  });
+
+  it("reads movie downloads and keeps only TorBox file hosts", () => {
+    expect(
+      parsePencuriMovieDownloads(
+        `
+          <table id="download">
+            <tr><td><a href="/links/low/">Download</a></td><td><span class="quality">MalaySub 720p</span></td></tr>
+            <tr><td><a href="https://pencurimoviesubmalay26.site/links/high/">Download</a></td><td><span class="quality">WEB-DL 1080p</span></td></tr>
+          </table>
+        `,
+        "https://pencurimoviesubmalay26.site",
+      ),
+    ).toEqual([
+      {
+        url: "https://pencurimoviesubmalay26.site/links/high/",
+        quality: "WEB-DL 1080p",
+      },
+      {
+        url: "https://pencurimoviesubmalay26.site/links/low/",
+        quality: "MalaySub 720p",
+      },
+    ]);
+    expect(
+      parseTorboxFileUrls(`
+        <meta name="og:title" content="https://playerx.rpmstream.online/#dipgw">
+        <meta name="og:description" content="https://playerx.upns.online/#pucgi1https://1cloudfile.com/29fvUhttps://buzzheavier.com/3w98j4wiyqvohttps://1fichier.com/?jhc2vpm49reb9o5hdcbmhttps://dosya.co/cut...">
+      `),
+    ).toEqual([
+      "https://1fichier.com/?jhc2vpm49reb9o5hdcbm",
+      "https://buzzheavier.com/3w98j4wiyqvo",
+    ]);
   });
 
   it("treats ad and challenge shells as unusable", () => {

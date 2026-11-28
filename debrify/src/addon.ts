@@ -276,15 +276,17 @@ async function resolveTorboxLink(
   if (!continueUrl) return null;
   const hostPage = await fetchText(continueUrl, { referer: link.url });
   if (!hostPage) return null;
-  const fileUrl = parseHostUrls(hostPage)[0];
-  if (!fileUrl) return null;
-  const streamUrl = await torboxStreamUrl(fileUrl, tbKey, clientIp);
-  if (!streamUrl) return null;
-  return {
-    quality: link.quality,
-    host: new URL(fileUrl).hostname.replace(/^www\./, ""),
-    url: streamUrl,
-  };
+  const fileUrls = parseHostUrls(hostPage);
+  for (const fileUrl of fileUrls) {
+    const streamUrl = await torboxStreamUrl(fileUrl, tbKey, clientIp);
+    if (!streamUrl) continue;
+    return {
+      quality: link.quality,
+      host: new URL(fileUrl).hostname.replace(/^www\./, ""),
+      url: streamUrl,
+    };
+  }
+  return null;
 }
 
 function streamFromTarget(

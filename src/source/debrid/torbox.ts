@@ -81,7 +81,7 @@ export async function getTorboxStreamUrl(url: string, config: UserConfig) {
     { link: url, addOnlyIfCached: false, asQueued: false },
     config,
   );
-  if (!webdl) return null;
+  if (!webdl?.success || !webdl.data?.webdownload_id) return null;
   const webId = webdl.data.webdownload_id.toString();
   // const streamUrl = (await requestWebdl({ webId }, config))?.data;
   const streamUrl = createRedirectRequestWebdl({ webId }, config);

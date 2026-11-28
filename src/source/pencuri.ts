@@ -7,7 +7,7 @@ import {
   Subtitle,
 } from "@stremio-addon/sdk";
 import * as cheerio from "cheerio";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Prefix, UserConfig } from "../lib/manifest.js";
 import {
   destroySession,
@@ -30,6 +30,7 @@ import {
   SiteHit,
   yearFromText,
 } from "./html-fetch.js";
+import { getTorboxStreamUrl } from "./debrid/torbox.js";
 import { ContentDetail } from "./meta.js";
 import { BaseProvider } from "./provider.js";
 
@@ -51,6 +52,21 @@ export interface PencuriDownloadEpisode {
   episode: number;
   linkUrl: string;
 }
+
+export interface PencuriDownloadLink {
+  url: string;
+  quality: string;
+}
+
+const TORBOX_FILE_HOSTS = [
+  "1fichier.com",
+  "buzzheavier.com",
+  "gofile.io",
+  "pixeldrain.com",
+  "mediafire.com",
+  "mega.nz",
+  "vikingfile.com",
+];
 
 const FLARE_SESSION = "pencuri";
 const SITE_MARKERS = [
@@ -223,6 +239,132 @@ export function parsePencuriPlayers(html: string): PencuriPlayer[] {
   return players;
 }
 
+export function parsePencuriMovieDownloads(
+  html: string,
+  baseUrl: string,
+): PencuriDownloadLink[] {
+  const $ = cheerio.load(html);
+  const links: PencuriDownloadLink[] = [];
+  const seen = new Set<string>();
+  $("#download tr").each((_, row) => {
+    const href = $(row).find("a[href*='/links/']").attr("href");
+    if (!href) return;
+    const url = resolveUrl(baseUrl, href);
+    if (seen.has(url)) return;
+    seen.add(url);
+    const quality =
+      $(row).find(".quality").text().replace(/\s+/g, " ").trim() || "Download";
+    links.push({ url, quality });
+  });
+  return links.sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality));
+}
+
+export function parsePencuriEpisodeDownloads(
+  html: string,
+  baseUrl: string,
+  season: number,
+  episode: number,
+): PencuriDownloadLink[] {
+  const $ = cheerio.load(html);
+  const links: PencuriDownloadLink[] = [];
+  const seen = new Set<string>();
+  $(".season-links-wrapper").each((_, seasonEl) => {
+    const seasonAttr = Number($(seasonEl).attr("data-season"));
+    let rowSeason =
+      Number.isFinite(seasonAttr) && seasonAttr > 0 ? seasonAttr : 0;
+    let rowEpisode = 0;
+    $(seasonEl)
+      .find("tr")
+      .each((_, row) => {
+        const rowEl = $(row);
+        if (rowEl.hasClass("episode-title-row")) {
+          const text = rowEl.text().replace(/\s+/g, " ");
+          const coded = text.match(/S\s*0*(\d+)\s*E\s*0*(\d+)/i);
+          const numbered = text.match(/\bEP\s*0*(\d+)/i);
+          if (coded?.[1] && coded[2]) {
+            rowSeason = Number(coded[1]);
+            rowEpisode = Number(coded[2]);
+          } else if (numbered?.[1]) {
+            rowEpisode = Number(numbered[1]);
+          } else {
+            rowEpisode = 0;
+          }
+          return;
+        }
+        if (rowSeason !== season || rowEpisode !== episode) return;
+        const href = rowEl.find("a[href*='/links/']").attr("href");
+        if (!href) return;
+        const url = resolveUrl(baseUrl, href);
+        if (seen.has(url)) return;
+        seen.add(url);
+        const quality =
+          rowEl.find(".quality").text().replace(/\s+/g, " ").trim() ||
+          "Download";
+        links.push({ url, quality });
+      });
+  });
+  return links.sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality));
+}
+
+export function parsePencuriContinueUrl(
+  html: string,
+  baseUrl: string,
+): string | null {
+  const href = cheerio.load(html)("#continue-btn").attr("href")?.trim();
+  if (!href || href.startsWith("javascript:")) return null;
+  return resolveUrl(baseUrl, href);
+}
+
+export function parseTorboxFileUrls(html: string): string[] {
+  const $ = cheerio.load(html);
+  const chunks = [
+    $("meta[name='og:title']").attr("content") ?? "",
+    $("meta[property='og:title']").attr("content") ?? "",
+    $("meta[name='og:description']").attr("content") ?? "",
+    $("meta[property='og:description']").attr("content") ?? "",
+  ];
+  const found: string[] = [];
+  for (const chunk of chunks) {
+    for (const part of chunk.split(/(?=https?:\/\/)/i)) {
+      const url = part.trim();
+      if (!url || url.includes("...")) continue;
+      if (!/^https?:\/\//i.test(url)) continue;
+      found.push(url);
+    }
+  }
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const candidate of found) {
+    let parsed: URL;
+    try {
+      parsed = new URL(candidate);
+    } catch {
+      continue;
+    }
+    const host = parsed.hostname.replace(/^www\./, "");
+    if (!TORBOX_FILE_HOSTS.some((item) => host === item || host.endsWith(`.${item}`))) {
+      continue;
+    }
+    if (seen.has(parsed.href)) continue;
+    seen.add(parsed.href);
+    unique.push(parsed.href);
+  }
+  return unique.sort((a, b) => hostRank(a) - hostRank(b));
+}
+
+function qualityRank(label: string): number {
+  const match = label.match(/(\d{3,4})\s*p/i);
+  return match?.[1] ? Number(match[1]) : 0;
+}
+
+function hostRank(url: string): number {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const index = TORBOX_FILE_HOSTS.findIndex(
+    (item) => host === item || host.endsWith(`.${item}`),
+  );
+  return index === -1 ? TORBOX_FILE_HOSTS.length : index;
+}
+
 export function parsePencuriEmbed(body: string, pageUrl: string): string | null {
   let html = body;
   try {
@@ -272,19 +414,24 @@ export class PencuriScraper extends BaseProvider {
 
   async getStreams(
     content: ContentDetail,
-    _config: UserConfig,
+    config: UserConfig,
   ): Promise<Stream[]> {
     try {
       const { type, season, episode, id } = content;
-      const streamKey = `streams:${type}:${this.name}:${id}:${season}:${episode}`;
+      const keyTag = config.tbKey
+        ? createHash("sha256").update(config.tbKey).digest("hex").slice(0, 12)
+        : "embed";
+      const streamKey = `streams:${type}:${this.name}:${keyTag}:${id}:${season}:${episode}`;
       const cacheStreams = cache.get(streamKey);
       if (cacheStreams) return cacheStreams;
       const hit = await this.findHit(content);
       if (!hit) return [];
       let pageUrl = hit.url;
+      let downloadHtml = "";
       if (type === "series") {
         const show = await this.fetchPage(hit.url, { referer: this.baseUrl });
         if (!show) return [];
+        downloadHtml = show.text;
         const episodeUrl = await this.findEpisodeUrl(
           show.text,
           hit.url,
@@ -297,41 +444,30 @@ export class PencuriScraper extends BaseProvider {
       this.logger.log(`GET page | ${pageUrl}`);
       const page = await this.fetchPage(pageUrl, { referer: hit.url });
       if (!page) return [];
-      const players = parsePencuriPlayers(page.text);
+      if (!downloadHtml) downloadHtml = page.text;
       const formatTitle = formatStreamTitle(
         hit.title,
         content.year,
         season,
         episode,
       );
-      const streams = (
-        await Promise.all(
-          players.map(async (player) => {
-            const response = await this.fetchPage(
-              `${this.baseUrl}/wp-admin/admin-ajax.php`,
-              {
-                referer: pageUrl,
-                form: {
-                  action: "zeta_player_ajax",
-                  post: player.post,
-                  nume: player.nume,
-                  type: player.type,
-                },
-              },
-            );
-            if (!response) return null;
-            const targetUrl = parsePencuriEmbed(response.text, pageUrl);
-            if (!targetUrl) return null;
-            return embedStream({
-              displayName: this.displayName,
-              providerName: this.name,
+      const fileStreams = await this.fileStreams(
+        downloadHtml,
+        pageUrl,
+        type,
+        season || 1,
+        episode || 1,
+        config,
+        formatTitle,
+      );
+      const streams =
+        fileStreams.length > 0
+          ? fileStreams
+          : await this.embedStreams(
+              parsePencuriPlayers(page.text),
+              pageUrl,
               formatTitle,
-              label: player.label,
-              targetUrl,
-            });
-          }),
-        )
-      ).filter((stream): stream is Stream => stream !== null);
+            );
       if (streams.length > 0) cache.set(streamKey, streams, TTL_MS.stream);
       return streams;
     } catch (error) {
@@ -342,6 +478,106 @@ export class PencuriScraper extends BaseProvider {
 
   getSubtitles(_content: ContentDetail): Promise<Subtitle[]> {
     return Promise.resolve([]);
+  }
+
+  private async embedStreams(
+    players: PencuriPlayer[],
+    pageUrl: string,
+    formatTitle: string,
+  ): Promise<Stream[]> {
+    const streams = await Promise.all(
+      players.map(async (player) => {
+        const response = await this.fetchPage(
+          `${this.baseUrl}/wp-admin/admin-ajax.php`,
+          {
+            referer: pageUrl,
+            form: {
+              action: "zeta_player_ajax",
+              post: player.post,
+              nume: player.nume,
+              type: player.type,
+            },
+          },
+        );
+        if (!response) return null;
+        const targetUrl = parsePencuriEmbed(response.text, pageUrl);
+        if (!targetUrl) return null;
+        return embedStream({
+          displayName: this.displayName,
+          providerName: this.name,
+          formatTitle,
+          label: player.label,
+          targetUrl,
+        });
+      }),
+    );
+    return streams.filter((stream): stream is Stream => stream !== null);
+  }
+
+  private async fileStreams(
+    html: string,
+    pageUrl: string,
+    type: string,
+    season: number,
+    episode: number,
+    config: UserConfig,
+    formatTitle: string,
+  ): Promise<Stream[]> {
+    const links = (
+      type === "series"
+        ? parsePencuriEpisodeDownloads(html, this.baseUrl, season, episode)
+        : parsePencuriMovieDownloads(html, this.baseUrl)
+    ).slice(0, 3);
+    const resolved = await Promise.all(
+      links.map((link) =>
+        this.resolveFileStream(link, pageUrl, config, formatTitle),
+      ),
+    );
+    return resolved.filter((stream): stream is Stream => stream !== null);
+  }
+
+  private async resolveFileStream(
+    link: PencuriDownloadLink,
+    pageUrl: string,
+    config: UserConfig,
+    formatTitle: string,
+  ): Promise<Stream | null> {
+    const gate = await this.fetchPage(link.url, { referer: pageUrl });
+    if (!gate) return null;
+    const continueUrl = parsePencuriContinueUrl(gate.text, this.baseUrl);
+    if (!continueUrl) return null;
+    const hostPage = await this.fetchPage(continueUrl, { referer: link.url });
+    if (!hostPage) return null;
+    const files = parseTorboxFileUrls(hostPage.text);
+    const fileUrl = files[0];
+    if (!fileUrl) return null;
+    if (config.tbKey) {
+      for (const candidate of files) {
+        const streamUrl = await getTorboxStreamUrl(candidate, config).catch(
+          () => null,
+        );
+        if (!streamUrl) continue;
+        const host = new URL(candidate).hostname.replace(/^www\./, "");
+        return {
+          name: `${this.displayName}\nTorBox`,
+          description: `${formatTitle}\n${link.quality} | ${host}`,
+          url: streamUrl,
+          behaviorHints: {
+            notWebReady: true,
+            bingeGroup: `${this.displayName}-torbox-${link.quality}`,
+            filename: `${formatTitle}-${host}`,
+          },
+        };
+      }
+    }
+    const host = new URL(fileUrl).hostname.replace(/^www\./, "");
+    return embedStream({
+      displayName: this.displayName,
+      providerName: this.name,
+      formatTitle,
+      label: `${link.quality} | ${host}`,
+      targetUrl: fileUrl,
+    });
   }
 
   private async findEpisodeUrl(

@@ -147,7 +147,6 @@ describe("download gate", () => {
     `;
     expect(parseContinueUrl(html)).toBe("https://getlink.msmbot.club/abc");
     expect(parseHostUrls(html)).toEqual([
-      "https://filekeeper.net/file/Movie.mp4",
       "https://1fichier.com/?abc123",
       "https://buzzheavier.com/file1",
     ]);
